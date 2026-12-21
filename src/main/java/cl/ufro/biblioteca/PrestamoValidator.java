@@ -7,6 +7,7 @@ import java.time.format.ResolverStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
@@ -42,6 +43,8 @@ public class PrestamoValidator {
     private static final Pattern FORMATO_RUT = Pattern.compile("^\\d{1,2}\\.\\d{3}\\.\\d{3}-[\\dK]$");
     private static final DateTimeFormatter FORMATO_FECHA =
         DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
+    private static final Map<String, Integer> PLAZO_MAXIMO_DIAS =
+        Map.of("estudiante", 7, "funcionario", 10, "docente", 14);
 
     private final CatalogoLibros catalogo;
     private final Clock clock;
@@ -80,31 +83,32 @@ public class PrestamoValidator {
             return;
         }
         String numero = rut.substring(0, rut.indexOf('-')).replace(".", "");
-        int suma = 0;
-        int factor = 2;
-        for (int i = numero.length() - 1; i >= 0; i--) {
-            suma = suma + (numero.charAt(i) - '0') * factor;
-            factor++;
-            if (factor > 7) {
-                factor = 2;
-            }
-        }
-        int resto = 11 - (suma % 11);
-        String dv;
-        if (resto == 11) {
-            dv = "0";
-        } else if (resto == 10) {
-            dv = "K";
-        } else {
-            dv = String.valueOf(resto);
-        }
-        if (!rut.endsWith("-" + dv)) {
+        char digitoVerificador = rut.charAt(rut.length() - 1);
+        if (calcularDigitoVerificador(numero) != digitoVerificador) {
             errores.add(new ErrorCampo(CAMPO_RUT, MSG_DIGITO_VERIFICADOR));
         }
     }
 
+    /** Calcula el dígito verificador de un RUT con el algoritmo módulo 11. */
+    static char calcularDigitoVerificador(String numero) {
+        int suma = 0;
+        int factor = 2;
+        for (int i = numero.length() - 1; i >= 0; i--) {
+            suma += Character.getNumericValue(numero.charAt(i)) * factor;
+            factor = factor == 7 ? 2 : factor + 1;
+        }
+        int resto = 11 - (suma % 11);
+        if (resto == 11) {
+            return '0';
+        }
+        if (resto == 10) {
+            return 'K';
+        }
+        return Character.forDigit(resto, 10);
+    }
+
     private boolean validarTipo(String tipo, List<ErrorCampo> errores) {
-        boolean valido = tipo.equals("estudiante") || tipo.equals("docente") || tipo.equals("funcionario");
+        boolean valido = PLAZO_MAXIMO_DIAS.containsKey(tipo);
         if (!valido) {
             errores.add(new ErrorCampo(CAMPO_TIPO, MSG_TIPO));
         }
@@ -141,15 +145,7 @@ public class PrestamoValidator {
         if (tipo == null) {
             return;
         }
-        int maximo;
-        if (tipo.equals("estudiante")) {
-            maximo = 7;
-        } else if (tipo.equals("funcionario")) {
-            maximo = 10;
-        } else {
-            maximo = 14;
-        }
-        if (ChronoUnit.DAYS.between(prestamo, devolucion) > maximo) {
+        if (ChronoUnit.DAYS.between(prestamo, devolucion) > PLAZO_MAXIMO_DIAS.get(tipo)) {
             errores.add(new ErrorCampo(CAMPO_DEVOLUCION, MSG_PLAZO_EXCEDIDO));
         }
     }
