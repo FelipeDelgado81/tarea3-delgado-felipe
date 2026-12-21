@@ -23,3 +23,67 @@ Validador de solicitudes de préstamo de libros para la Biblioteca Central de la
 ```
 
 El reporte de cobertura de JaCoCo queda en `target/site/jacoco/index.html`.
+
+## Uso del endpoint
+
+`POST /api/prestamos/validar` recibe un JSON con la cadena `codigo,rut,tipo,fecha_prestamo,fecha_devolucion`.
+
+```bash
+curl -X POST http://localhost:8080/api/prestamos/validar \
+  -H "Content-Type: application/json" \
+  -d '{"cadena":"INF-0042,12.345.678-5,docente,2026-12-10,2026-12-20"}'
+```
+
+Solicitud válida (HTTP 200):
+
+```json
+{"valido":true,"mensaje":"Préstamo validado correctamente","timestamp":"2026-12-21T20:04:54Z"}
+```
+
+Solicitud con errores de campo (HTTP 200), por ejemplo `INF-0001,12.345.678-K,alumno,2026-12-15,2026-12-30`:
+
+```json
+{"valido":false,"errores":[{"campo":"rut_usuario","mensaje":"Dígito verificador incorrecto"},{"campo":"tipo_usuario","mensaje":"Tipo de usuario no válido"}],"timestamp":"2026-12-21T20:04:54Z"}
+```
+
+Si la cadena no tiene exactamente 5 campos, o el cuerpo no trae `cadena`, responde HTTP 400:
+
+```json
+{"valido":false,"errores":[{"campo":"cadena","mensaje":"La cadena debe contener exactamente 5 campos"}],"timestamp":"2026-12-21T20:04:54Z"}
+```
+
+## Informe SonarQube
+
+Análisis hecho con SonarQube Community Build 26.12 en local, sobre la rama `develop`, con el perfil de calidad **Sonar way comprehensive** para Java. El perfil por defecto de esta versión ("Sonar way core") no reportaba ningún problema.
+
+### Antes
+
+![SonarQube antes](docs/SonarQube_Antes.png)
+
+### Después
+
+![SonarQube después](docs/SonarQube_Despues.png)
+
+### Métricas
+
+| Métrica | Antes | Después |
+|---|---|---|
+| Quality Gate | Passed | Passed |
+| Security (problemas abiertos) | 0 (A) | 0 (A) |
+| Reliability (problemas abiertos) | 2 (B) | 0 (A) |
+| Maintainability (problemas abiertos) | 2 (A) | 0 (A) |
+| Security Hotspots | 0 | 0 |
+| Cobertura | 95,6 % | 95,6 % |
+| Duplicación | 0,0 % | 0,0 % |
+| Líneas de código | 303 | 302 |
+
+Antes había 3 problemas en total. El panel suma 2 + 2 porque `java:S9438` afecta a la vez a Maintainability y a Reliability.
+
+### Cambios realizados
+
+| Commit | Regla | Problema | Cambio |
+|---|---|---|---|
+| `e3fc78a` | `java:S9438` | El campo `codigos` de `CatalogoLibros` nunca se reasigna y no era `final`. | Se declaró `private final`. |
+| `9c6e166` | `java:S1854` | Asignación inútil a `linea` al leer la cabecera del CSV. | Se lee la cabecera sin guardarla en una variable. |
+| `431b99a` | `java:S5841` | `doesNotContain` sobre una lista que podría estar vacía, lo que haría pasar la prueba sin comprobar nada. | Se agregó `isNotEmpty()` antes de la aserción. |
+| `0715b20` | `java:S2677` | Al corregir S1854 quedó un `readLine()` cuyo resultado se descartaba; SonarQube lo reportó en el análisis siguiente. | El CSV se lee con `lines().skip(1)`. |
