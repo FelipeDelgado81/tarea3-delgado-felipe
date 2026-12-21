@@ -20,13 +20,11 @@ public class CatalogoLibros {
         try {
             BufferedReader lector = new BufferedReader(new InputStreamReader(
                 getClass().getResourceAsStream("/libros.csv"), StandardCharsets.UTF_8));
-            lector.readLine(); // salta la cabecera
-            String linea;
-            while ((linea = lector.readLine()) != null) {
-                if (!linea.isBlank()) {
-                    codigos.add(linea.split(",")[0].trim());
-                }
-            }
+            lector.lines()
+                .skip(1) // salta la cabecera
+                .filter(linea -> !linea.isBlank())
+                .map(linea -> linea.split(",")[0].trim())
+                .forEach(codigos::add);
             lector.close();
         } catch (Exception e) {
             throw new RuntimeException("No se pudo leer el catálogo", e);
