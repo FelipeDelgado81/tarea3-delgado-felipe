@@ -85,3 +85,4 @@ Antes había 3 problemas en total. El panel suma 2 + 2 porque `java:S9438` cuent
 | `9c6e166` | `java:S1854` | Asignación inútil a `linea` al leer la cabecera del CSV. | Se lee la cabecera sin guardarla en una variable. |
 | `431b99a` | `java:S5841` | `doesNotContain` sobre una lista que podría estar vacía, lo que haría pasar la prueba sin comprobar nada. | Se agregó `isNotEmpty()` antes de la aserción. |
 | `0715b20` | `java:S2677` | Al corregir S1854 quedó un `readLine()` cuyo resultado se descartaba; SonarQube lo reportó en el análisis siguiente. | El CSV se lee con `lines().skip(1)`. |
+| `72700da` | — | No corresponde a un problema de SonarQube: es documentación. | Se agregó este informe y el ejemplo de uso del endpoint al README. |
