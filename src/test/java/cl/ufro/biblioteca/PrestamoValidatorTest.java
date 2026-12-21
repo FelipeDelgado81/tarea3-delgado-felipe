@@ -123,7 +123,7 @@ class PrestamoValidatorTest {
     class RutUsuario {
 
         @ParameterizedTest
-        @ValueSource(strings = {"20345678-6", "20.345.6786", "20.345.678-k", "123.345.678-6", "20.345.678-", "20,345,678-6", ""})
+        @ValueSource(strings = {"20345678-6", "20.345.6786", "20.345.678-k", "123.345.678-6", "20.345.678-", "20 345 678-6", ""})
         @DisplayName("rechaza RUT con formato no válido")
         void rechazaFormato(String rut) {
             assertThat(validator.validar(cadenaValidaCon(1, rut)).errores())
