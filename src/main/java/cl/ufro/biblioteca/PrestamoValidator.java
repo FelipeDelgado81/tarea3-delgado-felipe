@@ -135,14 +135,11 @@ public class PrestamoValidator {
             errores.add(new ErrorCampo(CAMPO_DEVOLUCION, MSG_FORMATO_FECHA));
             return;
         }
-        if (prestamo == null) {
+        if (prestamo == null || tipo == null) {
             return;
         }
         if (!devolucion.isAfter(prestamo)) {
             errores.add(new ErrorCampo(CAMPO_DEVOLUCION, MSG_DEVOLUCION_NO_POSTERIOR));
-            return;
-        }
-        if (tipo == null) {
             return;
         }
         if (ChronoUnit.DAYS.between(prestamo, devolucion) > PLAZO_MAXIMO_DIAS.get(tipo)) {
