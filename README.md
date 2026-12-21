@@ -68,16 +68,14 @@ Análisis hecho con SonarQube Community Build 26.12 en local, sobre la rama `dev
 
 | Métrica | Antes | Después |
 |---|---|---|
-| Quality Gate | Passed | Passed |
-| Security (problemas abiertos) | 0 (A) | 0 (A) |
-| Reliability (problemas abiertos) | 2 (B) | 0 (A) |
-| Maintainability (problemas abiertos) | 2 (A) | 0 (A) |
-| Security Hotspots | 0 | 0 |
+| Bugs | 2 (B) | 0 (A) |
+| Vulnerabilidades | 0 (A) | 0 (A) |
 | Cobertura | 95,6 % | 95,6 % |
-| Duplicación | 0,0 % | 0,0 % |
-| Líneas de código | 303 | 302 |
+| Code Smells | 2 (A) | 0 (A) |
 
-Antes había 3 problemas en total. El panel suma 2 + 2 porque `java:S9438` afecta a la vez a Maintainability y a Reliability.
+Esta versión de SonarQube muestra las métricas con otros nombres en las capturas: **Bugs** corresponde a *Reliability*, **Vulnerabilidades** a *Security* y **Code Smells** a *Maintainability* (problemas abiertos de cada tipo, con su nota entre paréntesis). En ambos análisis el Quality Gate fue *Passed*, la duplicación 0,0 % y no hubo Security Hotspots.
+
+Antes había 3 problemas en total. El panel suma 2 + 2 porque `java:S9438` cuenta a la vez como Bug y como Code Smell.
 
 ### Cambios realizados
 
