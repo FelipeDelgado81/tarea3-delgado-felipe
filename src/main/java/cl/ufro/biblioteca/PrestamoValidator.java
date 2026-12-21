@@ -52,97 +52,113 @@ public class PrestamoValidator {
     }
 
     public ResultadoValidacion validar(String cadena) {
-        List<ErrorCampo> errores = new ArrayList<>();
-        if (cadena == null) {
-            errores.add(new ErrorCampo(CAMPO_CADENA, MSG_CANTIDAD_CAMPOS));
-            return new ResultadoValidacion(false, errores);
-        }
-        String[] campos = cadena.split(",", -1);
+        String[] campos = cadena == null ? new String[0] : cadena.split(",", -1);
         if (campos.length != CANTIDAD_CAMPOS) {
-            errores.add(new ErrorCampo(CAMPO_CADENA, MSG_CANTIDAD_CAMPOS));
-            return new ResultadoValidacion(false, errores);
+            return new ResultadoValidacion(false, List.of(new ErrorCampo(CAMPO_CADENA, MSG_CANTIDAD_CAMPOS)));
         }
 
-        // codigo_libro
-        if (!FORMATO_CODIGO.matcher(campos[0]).matches()) {
+        List<ErrorCampo> errores = new ArrayList<>();
+        validarCodigo(campos[0], errores);
+        validarRut(campos[1], errores);
+        boolean tipoValido = validarTipo(campos[2], errores);
+        LocalDate prestamo = validarFechaPrestamo(campos[3], errores);
+        validarFechaDevolucion(campos[4], prestamo, tipoValido ? campos[2] : null, errores);
+        return new ResultadoValidacion(true, errores);
+    }
+
+    private void validarCodigo(String codigo, List<ErrorCampo> errores) {
+        if (!FORMATO_CODIGO.matcher(codigo).matches()) {
             errores.add(new ErrorCampo(CAMPO_CODIGO, MSG_FORMATO_CODIGO));
-        } else if (!catalogo.existe(campos[0])) {
+        } else if (!catalogo.existe(codigo)) {
             errores.add(new ErrorCampo(CAMPO_CODIGO, MSG_CODIGO_NO_ENCONTRADO));
         }
+    }
 
-        // rut_usuario
-        if (!FORMATO_RUT.matcher(campos[1]).matches()) {
+    private void validarRut(String rut, List<ErrorCampo> errores) {
+        if (!FORMATO_RUT.matcher(rut).matches()) {
             errores.add(new ErrorCampo(CAMPO_RUT, MSG_FORMATO_RUT));
-        } else {
-            String numero = campos[1].substring(0, campos[1].indexOf('-')).replace(".", "");
-            int suma = 0;
-            int factor = 2;
-            for (int i = numero.length() - 1; i >= 0; i--) {
-                suma = suma + (numero.charAt(i) - '0') * factor;
-                factor++;
-                if (factor > 7) {
-                    factor = 2;
-                }
-            }
-            int resto = 11 - (suma % 11);
-            String dv;
-            if (resto == 11) {
-                dv = "0";
-            } else if (resto == 10) {
-                dv = "K";
-            } else {
-                dv = String.valueOf(resto);
-            }
-            if (!campos[1].endsWith("-" + dv)) {
-                errores.add(new ErrorCampo(CAMPO_RUT, MSG_DIGITO_VERIFICADOR));
+            return;
+        }
+        String numero = rut.substring(0, rut.indexOf('-')).replace(".", "");
+        int suma = 0;
+        int factor = 2;
+        for (int i = numero.length() - 1; i >= 0; i--) {
+            suma = suma + (numero.charAt(i) - '0') * factor;
+            factor++;
+            if (factor > 7) {
+                factor = 2;
             }
         }
+        int resto = 11 - (suma % 11);
+        String dv;
+        if (resto == 11) {
+            dv = "0";
+        } else if (resto == 10) {
+            dv = "K";
+        } else {
+            dv = String.valueOf(resto);
+        }
+        if (!rut.endsWith("-" + dv)) {
+            errores.add(new ErrorCampo(CAMPO_RUT, MSG_DIGITO_VERIFICADOR));
+        }
+    }
 
-        // tipo_usuario
-        boolean tipoValido = campos[2].equals("estudiante") || campos[2].equals("docente")
-            || campos[2].equals("funcionario");
-        if (!tipoValido) {
+    private boolean validarTipo(String tipo, List<ErrorCampo> errores) {
+        boolean valido = tipo.equals("estudiante") || tipo.equals("docente") || tipo.equals("funcionario");
+        if (!valido) {
             errores.add(new ErrorCampo(CAMPO_TIPO, MSG_TIPO));
         }
+        return valido;
+    }
 
-        // fecha_prestamo
-        LocalDate prestamo = null;
-        try {
-            prestamo = LocalDate.parse(campos[3], FORMATO_FECHA);
-        } catch (Exception e) {
+    /** Devuelve la fecha de préstamo si es válida, o {@code null} si no lo es. */
+    private LocalDate validarFechaPrestamo(String texto, List<ErrorCampo> errores) {
+        LocalDate prestamo = leerFecha(texto);
+        if (prestamo == null) {
             errores.add(new ErrorCampo(CAMPO_PRESTAMO, MSG_FORMATO_FECHA));
+            return null;
         }
-        if (prestamo != null && prestamo.isAfter(LocalDate.now(clock))) {
+        if (prestamo.isAfter(LocalDate.now(clock))) {
             errores.add(new ErrorCampo(CAMPO_PRESTAMO, MSG_PRESTAMO_FUTURO));
-            prestamo = null;
+            return null;
         }
+        return prestamo;
+    }
 
-        // fecha_devolucion
-        LocalDate devolucion = null;
-        try {
-            devolucion = LocalDate.parse(campos[4], FORMATO_FECHA);
-        } catch (Exception e) {
+    private void validarFechaDevolucion(String texto, LocalDate prestamo, String tipo, List<ErrorCampo> errores) {
+        LocalDate devolucion = leerFecha(texto);
+        if (devolucion == null) {
             errores.add(new ErrorCampo(CAMPO_DEVOLUCION, MSG_FORMATO_FECHA));
+            return;
         }
-        if (devolucion != null && prestamo != null) {
-            if (!devolucion.isAfter(prestamo)) {
-                errores.add(new ErrorCampo(CAMPO_DEVOLUCION, MSG_DEVOLUCION_NO_POSTERIOR));
-            } else if (tipoValido) {
-                long dias = ChronoUnit.DAYS.between(prestamo, devolucion);
-                int maximo;
-                if (campos[2].equals("estudiante")) {
-                    maximo = 7;
-                } else if (campos[2].equals("funcionario")) {
-                    maximo = 10;
-                } else {
-                    maximo = 14;
-                }
-                if (dias > maximo) {
-                    errores.add(new ErrorCampo(CAMPO_DEVOLUCION, MSG_PLAZO_EXCEDIDO));
-                }
-            }
+        if (prestamo == null) {
+            return;
         }
+        if (!devolucion.isAfter(prestamo)) {
+            errores.add(new ErrorCampo(CAMPO_DEVOLUCION, MSG_DEVOLUCION_NO_POSTERIOR));
+            return;
+        }
+        if (tipo == null) {
+            return;
+        }
+        int maximo;
+        if (tipo.equals("estudiante")) {
+            maximo = 7;
+        } else if (tipo.equals("funcionario")) {
+            maximo = 10;
+        } else {
+            maximo = 14;
+        }
+        if (ChronoUnit.DAYS.between(prestamo, devolucion) > maximo) {
+            errores.add(new ErrorCampo(CAMPO_DEVOLUCION, MSG_PLAZO_EXCEDIDO));
+        }
+    }
 
-        return new ResultadoValidacion(true, errores);
+    private static LocalDate leerFecha(String texto) {
+        try {
+            return LocalDate.parse(texto, FORMATO_FECHA);
+        } catch (Exception e) {
+            return null;
+        }
     }
 }
