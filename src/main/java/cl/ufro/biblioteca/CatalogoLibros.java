@@ -14,13 +14,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class CatalogoLibros {
 
-    private List<String> codigos = new ArrayList<>();
+    private final List<String> codigos = new ArrayList<>();
 
     public CatalogoLibros() {
         try {
             BufferedReader lector = new BufferedReader(new InputStreamReader(
                 getClass().getResourceAsStream("/libros.csv"), StandardCharsets.UTF_8));
-            String linea = lector.readLine();
+            lector.readLine(); // salta la cabecera
+            String linea;
             while ((linea = lector.readLine()) != null) {
                 if (!linea.isBlank()) {
                     codigos.add(linea.split(",")[0].trim());

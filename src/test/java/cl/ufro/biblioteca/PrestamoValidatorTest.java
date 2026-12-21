@@ -222,7 +222,7 @@ class PrestamoValidatorTest {
         void noComparaSiPrestamoInvalido() {
             List<ErrorCampo> errores = validator.validar(cadenaValidaCon(3, "2026/12/15")).errores();
 
-            assertThat(errores).extracting(ErrorCampo::campo).doesNotContain("fecha_devolucion");
+            assertThat(errores).isNotEmpty().extracting(ErrorCampo::campo).doesNotContain("fecha_devolucion");
         }
 
         @Test
