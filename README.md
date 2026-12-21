@@ -70,10 +70,12 @@ Análisis hecho con SonarQube Community Build 26.12 en local, sobre la rama `dev
 |---|---|---|
 | Bugs | 2 (B) | 0 (A) |
 | Vulnerabilidades | 0 (A) | 0 (A) |
-| Cobertura | 95,6 % | 95,6 % |
+| Cobertura | 95,6 % | 95,5 % |
 | Code Smells | 2 (A) | 0 (A) |
 
 Esta versión de SonarQube muestra las métricas con otros nombres en las capturas: **Bugs** corresponde a *Reliability*, **Vulnerabilidades** a *Security* y **Code Smells** a *Maintainability* (problemas abiertos de cada tipo, con su nota entre paréntesis). En ambos análisis el Quality Gate fue *Passed*, la duplicación 0,0 % y no hubo Security Hotspots.
+
+La captura "Después" es del análisis final de `develop`, que incluye un arreglo posterior de la regla 5 del validador; por eso la cobertura pasó de 95,6 % a 95,5 %.
 
 Antes había 3 problemas en total. El panel suma 2 + 2 porque `java:S9438` cuenta a la vez como Bug y como Code Smell.
 
