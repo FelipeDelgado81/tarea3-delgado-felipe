@@ -1,5 +1,11 @@
 package cl.ufro.biblioteca;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.stereotype.Component;
 
 /**
@@ -8,7 +14,25 @@ import org.springframework.stereotype.Component;
 @Component
 public class CatalogoLibros {
 
+    private List<String> codigos = new ArrayList<>();
+
+    public CatalogoLibros() {
+        try {
+            BufferedReader lector = new BufferedReader(new InputStreamReader(
+                getClass().getResourceAsStream("/libros.csv"), StandardCharsets.UTF_8));
+            String linea = lector.readLine();
+            while ((linea = lector.readLine()) != null) {
+                if (!linea.isBlank()) {
+                    codigos.add(linea.split(",")[0].trim());
+                }
+            }
+            lector.close();
+        } catch (Exception e) {
+            throw new RuntimeException("No se pudo leer el catálogo", e);
+        }
+    }
+
     public boolean existe(String codigo) {
-        throw new UnsupportedOperationException("Pendiente de implementar");
+        return codigos.contains(codigo);
     }
 }

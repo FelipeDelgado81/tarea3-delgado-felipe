@@ -11,6 +11,6 @@ import java.util.List;
 public record ResultadoValidacion(boolean cantidadCamposValida, List<ErrorCampo> errores) {
 
     public boolean esValido() {
-        throw new UnsupportedOperationException("Pendiente de implementar");
+        return cantidadCamposValida && errores.isEmpty();
     }
 }
