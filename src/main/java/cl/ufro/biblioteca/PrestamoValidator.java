@@ -7,6 +7,7 @@ import java.time.format.ResolverStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
 
@@ -16,6 +17,31 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class PrestamoValidator {
+
+    private static final String CAMPO_CADENA = "cadena";
+    private static final String CAMPO_CODIGO = "codigo_libro";
+    private static final String CAMPO_RUT = "rut_usuario";
+    private static final String CAMPO_TIPO = "tipo_usuario";
+    private static final String CAMPO_PRESTAMO = "fecha_prestamo";
+    private static final String CAMPO_DEVOLUCION = "fecha_devolucion";
+
+    private static final String MSG_CANTIDAD_CAMPOS = "La cadena debe contener exactamente 5 campos";
+    private static final String MSG_FORMATO_CODIGO = "Formato de código no válido";
+    private static final String MSG_CODIGO_NO_ENCONTRADO = "Código no encontrado en el catálogo";
+    private static final String MSG_FORMATO_RUT = "Formato de RUT no válido";
+    private static final String MSG_DIGITO_VERIFICADOR = "Dígito verificador incorrecto";
+    private static final String MSG_TIPO = "Tipo de usuario no válido";
+    private static final String MSG_FORMATO_FECHA = "Formato de fecha no válido";
+    private static final String MSG_PRESTAMO_FUTURO = "La fecha de préstamo no puede ser posterior a la fecha actual";
+    private static final String MSG_DEVOLUCION_NO_POSTERIOR =
+        "La fecha de devolución debe ser posterior a la fecha de préstamo";
+    private static final String MSG_PLAZO_EXCEDIDO = "El plazo excede el máximo permitido para el tipo de usuario";
+
+    private static final int CANTIDAD_CAMPOS = 5;
+    private static final Pattern FORMATO_CODIGO = Pattern.compile("^[A-Z]{3}-\\d{4}$");
+    private static final Pattern FORMATO_RUT = Pattern.compile("^\\d{1,2}\\.\\d{3}\\.\\d{3}-[\\dK]$");
+    private static final DateTimeFormatter FORMATO_FECHA =
+        DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
 
     private final CatalogoLibros catalogo;
     private final Clock clock;
@@ -28,25 +54,25 @@ public class PrestamoValidator {
     public ResultadoValidacion validar(String cadena) {
         List<ErrorCampo> errores = new ArrayList<>();
         if (cadena == null) {
-            errores.add(new ErrorCampo("cadena", "La cadena debe contener exactamente 5 campos"));
+            errores.add(new ErrorCampo(CAMPO_CADENA, MSG_CANTIDAD_CAMPOS));
             return new ResultadoValidacion(false, errores);
         }
         String[] campos = cadena.split(",", -1);
-        if (campos.length != 5) {
-            errores.add(new ErrorCampo("cadena", "La cadena debe contener exactamente 5 campos"));
+        if (campos.length != CANTIDAD_CAMPOS) {
+            errores.add(new ErrorCampo(CAMPO_CADENA, MSG_CANTIDAD_CAMPOS));
             return new ResultadoValidacion(false, errores);
         }
 
         // codigo_libro
-        if (!campos[0].matches("^[A-Z]{3}-\\d{4}$")) {
-            errores.add(new ErrorCampo("codigo_libro", "Formato de código no válido"));
+        if (!FORMATO_CODIGO.matcher(campos[0]).matches()) {
+            errores.add(new ErrorCampo(CAMPO_CODIGO, MSG_FORMATO_CODIGO));
         } else if (!catalogo.existe(campos[0])) {
-            errores.add(new ErrorCampo("codigo_libro", "Código no encontrado en el catálogo"));
+            errores.add(new ErrorCampo(CAMPO_CODIGO, MSG_CODIGO_NO_ENCONTRADO));
         }
 
         // rut_usuario
-        if (!campos[1].matches("^\\d{1,2}\\.\\d{3}\\.\\d{3}-[\\dK]$")) {
-            errores.add(new ErrorCampo("rut_usuario", "Formato de RUT no válido"));
+        if (!FORMATO_RUT.matcher(campos[1]).matches()) {
+            errores.add(new ErrorCampo(CAMPO_RUT, MSG_FORMATO_RUT));
         } else {
             String numero = campos[1].substring(0, campos[1].indexOf('-')).replace(".", "");
             int suma = 0;
@@ -68,7 +94,7 @@ public class PrestamoValidator {
                 dv = String.valueOf(resto);
             }
             if (!campos[1].endsWith("-" + dv)) {
-                errores.add(new ErrorCampo("rut_usuario", "Dígito verificador incorrecto"));
+                errores.add(new ErrorCampo(CAMPO_RUT, MSG_DIGITO_VERIFICADOR));
             }
         }
 
@@ -76,33 +102,31 @@ public class PrestamoValidator {
         boolean tipoValido = campos[2].equals("estudiante") || campos[2].equals("docente")
             || campos[2].equals("funcionario");
         if (!tipoValido) {
-            errores.add(new ErrorCampo("tipo_usuario", "Tipo de usuario no válido"));
+            errores.add(new ErrorCampo(CAMPO_TIPO, MSG_TIPO));
         }
 
         // fecha_prestamo
         LocalDate prestamo = null;
         try {
-            prestamo = LocalDate.parse(campos[3],
-                DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT));
+            prestamo = LocalDate.parse(campos[3], FORMATO_FECHA);
         } catch (Exception e) {
-            errores.add(new ErrorCampo("fecha_prestamo", "Formato de fecha no válido"));
+            errores.add(new ErrorCampo(CAMPO_PRESTAMO, MSG_FORMATO_FECHA));
         }
         if (prestamo != null && prestamo.isAfter(LocalDate.now(clock))) {
-            errores.add(new ErrorCampo("fecha_prestamo", "La fecha de préstamo no puede ser posterior a la fecha actual"));
+            errores.add(new ErrorCampo(CAMPO_PRESTAMO, MSG_PRESTAMO_FUTURO));
             prestamo = null;
         }
 
         // fecha_devolucion
         LocalDate devolucion = null;
         try {
-            devolucion = LocalDate.parse(campos[4],
-                DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT));
+            devolucion = LocalDate.parse(campos[4], FORMATO_FECHA);
         } catch (Exception e) {
-            errores.add(new ErrorCampo("fecha_devolucion", "Formato de fecha no válido"));
+            errores.add(new ErrorCampo(CAMPO_DEVOLUCION, MSG_FORMATO_FECHA));
         }
         if (devolucion != null && prestamo != null) {
             if (!devolucion.isAfter(prestamo)) {
-                errores.add(new ErrorCampo("fecha_devolucion", "La fecha de devolución debe ser posterior a la fecha de préstamo"));
+                errores.add(new ErrorCampo(CAMPO_DEVOLUCION, MSG_DEVOLUCION_NO_POSTERIOR));
             } else if (tipoValido) {
                 long dias = ChronoUnit.DAYS.between(prestamo, devolucion);
                 int maximo;
@@ -114,7 +138,7 @@ public class PrestamoValidator {
                     maximo = 14;
                 }
                 if (dias > maximo) {
-                    errores.add(new ErrorCampo("fecha_devolucion", "El plazo excede el máximo permitido para el tipo de usuario"));
+                    errores.add(new ErrorCampo(CAMPO_DEVOLUCION, MSG_PLAZO_EXCEDIDO));
                 }
             }
         }
