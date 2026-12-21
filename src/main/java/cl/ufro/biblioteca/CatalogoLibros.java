@@ -20,7 +20,8 @@ public class CatalogoLibros {
         try {
             BufferedReader lector = new BufferedReader(new InputStreamReader(
                 getClass().getResourceAsStream("/libros.csv"), StandardCharsets.UTF_8));
-            String linea = lector.readLine();
+            lector.readLine(); // salta la cabecera
+            String linea;
             while ((linea = lector.readLine()) != null) {
                 if (!linea.isBlank()) {
                     codigos.add(linea.split(",")[0].trim());
