@@ -233,5 +233,14 @@ class PrestamoValidatorTest {
 
             assertThat(errores).containsExactly(new ErrorCampo("tipo_usuario", "Tipo de usuario no válido"));
         }
+
+        @Test
+        @DisplayName("solo valida el formato de la devolución si el tipo de usuario no es válido")
+        void soloValidaFormatoSiTipoInvalido() {
+            List<ErrorCampo> errores = validator.validar(
+                cadena("INF-0042", "20.345.678-6", "alumno", "2026-11-10", "2026-11-05")).errores();
+
+            assertThat(errores).containsExactly(new ErrorCampo("tipo_usuario", "Tipo de usuario no válido"));
+        }
     }
 }
