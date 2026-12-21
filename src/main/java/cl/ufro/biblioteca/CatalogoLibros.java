@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class CatalogoLibros {
 
-    private List<String> codigos = new ArrayList<>();
+    private final List<String> codigos = new ArrayList<>();
 
     public CatalogoLibros() {
         try {
